@@ -44,3 +44,29 @@ manage):
 TerminalApplication=ghostty
 TerminalService=com.mitchellh.ghostty.desktop
 ```
+
+## KDE Connect
+
+Discovery needs inbound traffic in both directions: each side broadcasts a UDP
+identity packet, and whichever side hears it opens a TCP connection back. ufw's
+default policy drops inbound, so with it enabled neither device sees the other —
+adding the peer by IP does not help, since that connection is inbound too. The
+daemon prefers 1716 but moves to another port in the range when 1716 is taken:
+
+```bash
+sudo ufw allow 1714:1764/udp
+sudo ufw allow 1714:1764/tcp
+```
+
+Received files go to `~/Downloads/kde-connect`. `~/.config/kdeconnect/` isn't
+symlinked because it also holds the pairing private key and the trusted-device
+list, which the daemon writes. The setting is per paired device, under the
+phone's device ID (`kdeconnect-cli -l`), so a new phone or a reinstalled app
+needs it again. Restart the daemon after editing (`pkill kdeconnectd`; D-Bus
+starts it again on next use):
+
+```ini
+# ~/.config/kdeconnect/<device-id>/kdeconnect_share/config
+[General]
+incoming_path=/home/dai/Downloads/kde-connect
+```

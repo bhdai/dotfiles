@@ -10,16 +10,19 @@ local workspace = "quake"
 local share = 0.7
 
 -- Seeded lazily rather than at boot, so nothing is running until the console is
--- first wanted. on_created_empty only fires when the workspace opens with
--- nothing in it, so a window stashed here by hand takes precedence and no
--- second terminal is spawned behind it.
+-- first wanted. Only a workspace created empty is seeded, so a window stashed
+-- here by hand takes precedence and no second terminal is spawned behind it.
 --
 -- The class no longer decides what the console is, but it still keeps this
 -- terminal out of the scrolling_width rule rules.lua puts on ghostty. Pinned to
 -- the workspace rather than trusting the spawn to inherit it, because that
 -- inheritance rides on misc.initial_workspace_tracking, which is left at its
 -- default here and would silently take the seed elsewhere if it were turned off.
-local seed = "[workspace special:" .. workspace .. " silent] ghostty --class=dai.quake"
+hl.on("workspace.created", function(created)
+	if created.name == "special:" .. workspace and created.is_empty then
+		hl.exec_cmd("ghostty --class=dai.quake", { workspace = "special:" .. workspace .. " silent" })
+	end
+end)
 
 -- Dimming only applies while a special workspace is open, so the console gets
 -- its separation from the workspace underneath without costing anything the
@@ -56,8 +59,6 @@ local function cover(bottom)
 		-- corner cuts a notch out of the screen edge instead of softening the
 		-- outline of a floating panel.
 		no_rounding = true,
-
-		on_created_empty = seed,
 	})
 end
 
