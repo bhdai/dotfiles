@@ -250,6 +250,10 @@ the body is clickable and jumps to the pane. The jump finds the terminal window 
 walking the tmux client's ppid chain until a pid matches a Hyprland window — matching
 on window class alone would pick an arbitrary Ghostty when several are open.
 
+The notification is sent `--transient`, so it never lands in the shell's history: the
+status line already holds the reminder until the pane is visited, and a history entry
+would outlive the state it describes.
+
 It works from any workspace, and from any other window: tmux has no idea Hyprland
 exists, so the pane stays `blocked` regardless of what is on screen, and focusing a
 window on another workspace switches to that workspace as a side effect — no separate

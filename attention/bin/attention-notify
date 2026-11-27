@@ -42,10 +42,16 @@ fi
 # notify-send blocks until the notification is dismissed or an action fires, and
 # prints the action key on activation. Quickshell advertises actionsSupported, so
 # the body itself is clickable.
+#
+# Transient: the blocked state lives in the tmux status line until the pane is
+# visited, so a copy in notification history is a second, stale reminder. The
+# shell drops a transient notification once its popup closes, and drops it
+# outright under Do Not Disturb.
 action=$(notify-send \
 	--app-name=attention \
 	--icon=utilities-terminal \
 	--urgency=normal \
+	--transient \
 	--action=default="Go to pane" \
 	"$title" "$body" 2>/dev/null)
 
