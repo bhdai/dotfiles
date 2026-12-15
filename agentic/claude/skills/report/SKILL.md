@@ -1,94 +1,67 @@
 ---
 name: report
-description: Report results back to the user as a dense HTML page styled like T3 Code's inline visual replies, shown right in the thread when running inside T3 Code (html_render) and as a standalone file otherwise. Use whenever the result is more than a few sentences of chat — investigation or debugging findings, benchmark and performance results, test or audit results, comparisons between options, status of a multi-step task, research summaries, a review of a branch — or when the user asks for a report, write-up, summary page, or "show me the results".
+description: Report results back to the user as an HTML page that sits in the T3 Code thread like part of the app (html_render), or as a standalone file outside T3. Use whenever the result is more than a few sentences of chat — investigation or debugging findings, benchmark and performance results, test or audit results, comparisons between options, status of a multi-step task, research summaries, a review of a branch — or when the user asks for a report, write-up, summary page, or "show me the results".
 ---
 
 # Report
 
-One self-contained HTML page that reads like an engineer's dashboard, not a generated web page. It is built on T3 Code's own theme variables, so inside T3 it takes on the reader's live theme (light, dark, custom palettes, their fonts) and sits in the thread like part of the app. Outside T3 the same file falls back to T3's default palette.
-
-A two-sentence answer stays in chat. Use a page when the result has numbers, a comparison, several findings, or evidence the user will want to scan.
+One self-contained HTML page, designed for this particular result. A two-sentence answer stays in chat.
 
 ## Where it goes
 
-- **Inside T3 Code** (the `html_preview` and `html_render` tools exist): the page appears inline in the thread, above your reply. Write it to `~/reports/YYYY-MM-DD-<slug>.html`, check it with `html_preview` (`path`, default width 728; again with `width: 390` for phones), fix what you see, then publish with `html_render` (`path`, a short `title`, `height` = the `contentHeight` from the 728 preview). Your chat reply then adds only what the page doesn't say: don't announce or summarize the page.
-  - **Publish only a clean preview.** Besides the screenshot, `html_preview` returns `consoleMessages` and `missingImages`. Any `error` message or any missing image is a defect: fix it and preview again. A script error usually means a chart silently didn't draw, even when the screenshot looks plausible.
-- **Anywhere else**: write the same file, run `render.sh <file.html>`, read the dark PNG (and the light one if you touched colors), fix, re-render. Hand back the path and a 2–3 line summary.
+- **Inside T3 Code** (`html_preview` / `html_render` exist): write `~/reports/YYYY-MM-DD-<slug>.html`, run `html_preview` at width 728 and again at 390, fix what you see, then `html_render` with `path`, a short `title`, and `height` = the 728 `contentHeight`. Any console `error` or `missingImages` entry is a defect, even when the screenshot looks fine. The chat reply adds only what the page doesn't say.
+- **Elsewhere**: write the same file, run `render.sh <file.html>`, read the PNGs, fix, re-render. Hand back the path and a 2–3 line summary.
 
 ## Files
 
-- `template.html`: the starting point for every report. Theme fallbacks, base styles, every component's CSS, and the `lineChart()` helper, with an empty `<main>`. Copy it, write `<main>` for this content, and put chart calls after `lineChart()` but before the `data-height` line, which must run last because `render.sh` reads it.
-- `example.html`: one finished report (a latency regression) built from the template. Open it only to see how a component's markup looks. Don't copy its arrangement: it fits a regression investigation, not every report. Its `<style>` and scripts are a copy of the template's, so a change to one belongs in both.
-- `render.sh <file.html>`: dark and light PNGs at 2x and T3's desktop column width (744px with gutter), via headless Chrome.
+- `template.html`: T3's theme fallbacks and base sheet, an empty `<main>`, and the `data-height` line `render.sh` needs (keep it as the last script). No component CSS: write the CSS this page needs. Always start from it and never drop the `:where(:root)` fallback blocks: inside T3 the injected theme overrides them, but when the file is opened directly in a browser they are the only thing that defines the colors. Without them the page renders as black text on white with invisible bars.
+- `line-chart.js`: optional `lineChart(el, opts)` helper with direct end labels and a hover readout. Paste it into a `<script>` only when a line chart is the right form.
+- `tooltip.js`: `tip(el, html)` attaches a themed hover/tap tooltip to any element (a bar row, an SVG circle, a table cell). Paste it into a `<script>` for every chart that isn't a `lineChart()`.
+- `examples/metrics.html` (line chart, SVG dumbbell chart, code excerpt) and `examples/explainer.html` (prose, SVG sequence diagram, two options side by side): pages of different shapes. Look at them for the level of restraint and how hand-written SVG uses the theme, not for a layout to copy.
 
-## Rules the frame imposes
+## The frame's contract
 
-These come from T3's `html_render` contract. Breaking them is what makes a page look pasted-in instead of native.
+From T3's `html_render`. Breaking these makes the page look pasted in.
 
-- **No page chrome.** Leave `html`, `body`, and `main` with no background, border, outer card, banner, or side padding. The page sits on the thread background; T3 adds an 8px gutter. The template's `:where(html)` rule only fills in for standalone files.
-- **Width is the reply column**: 728px on desktop, about 360px on phones. Use fluid widths; the template collapses `.cols` and `.grid` below 560px with a container query. `main` is capped at 728px and centered, so the page keeps that width in a full browser window or T3's fullscreen view. Keep the cap even for wide tables; give the table its own horizontal scroll instead.
-- **Height comes from content.** No `vh` units, no `height: 100%` on html or body (T3 rejects or loops on them). Give charts fixed pixel heights.
-- **Theme variables, never fixed colors.** Only the names T3 injects. For data and text: `--background --foreground --card --border --muted-foreground --code-background --success(-foreground) --destructive(-foreground,-surface) --warning(-foreground,-surface) --info(-foreground) --chart-1…6 --radius --font-sans --font-mono`. For controls (tabs, toggles, buttons, a filter input): `--primary(-foreground)` for the selected or main action, `--secondary(-foreground)` for the rest, `--accent-surface(-foreground)` for hover, `--input` for field borders, `--popover(-foreground)` for floating panels and tooltips, `--ring` for focus (the template's base rule already draws it). Anything else (`--track`, `--base`, `--rest`, surfaces) is derived from those with `color-mix`, as in the template. Don't redefine the T3 names outside the `:where(:root)` fallback block, or the reader's theme stops applying.
-- **Self-contained.** Inline `<style>` and `<script>`, no web fonts, no CDN chart library unless the chart truly needs one.
+- No background, border, card, or padding on `html`, `body`, or `main`. T3 supplies an 8px gutter and the thread background.
+- Fluid widths for a 728px column that shrinks to about 360px on phones. Keep `main`'s 728px cap; give wide tables their own horizontal scroll.
+- Height comes from content: no `vh`, no `height: 100%` on html/body. Charts get fixed pixel heights.
+- Colors only from T3's theme variables, or `color-mix` of them: `--foreground --muted-foreground --background --card --border --code-background --primary --secondary --accent-surface --popover --input --ring --success --destructive --warning --info` (most have `-foreground`, some `-surface`), `--chart-1…6`, `--radius`, `--font-sans`, `--font-mono`. Never redefine them outside the template's `:where(:root)` fallback.
+- Inline `<style>` and `<script>`, no web fonts.
+- Images: `<img src="/abs/path.png" alt="what it shows">`, not wrapped in a link (clicking opens T3's gallery). Max 10 MB each, 25 MB total. Without Full access, embed as `data:` URIs.
 
-## Images
+## Design
 
-Screenshots are often the best evidence for UI work: before/after pairs, a collage of states, a broken render next to the fix.
+Lead with the answer, then the visuals, text and tables that back it up. When the question has a verdict (which option to pick, what caused it, whether it is safe), open with at most three stat tiles: an 11px uppercase key, a 20–22px value, and one line of reason. If the page opens with a wall of text or a table where a picture would answer faster, redesign it. Two reports on different subjects should look different.
 
-- **Reference local files by absolute path** in `<img src="/abs/path.png">`. T3 inlines them at publish, so the report stays intact if the files later move. This only works in threads with Full access; otherwise `html_render` refuses and you embed each image as a `data:` URI instead (`base64 -w0 file.png`). Standalone files need `file://` paths or `data:` URIs.
-- **Limits**: 10 MB per image, 25 MB for the whole page after inlining. Resize or crop big screenshots first.
-- **Clicking an image opens T3's image viewer**, with every image on the page as a gallery. Don't wrap images in links or buttons, which turns that off. Give each image an `alt` that names what it shows: the viewer uses it as the caption.
-- **Layout**: a fixed-height grid (`display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))`) with `object-fit: cover` for collages; two equal columns for a before/after pair, labeled above each image, collapsing to one column on phones. Images get `calc(var(--radius) - 4px)` corners and a 1px `--border`, nothing else.
+Edit the page down to the one question it answers. A section stays only if it changes what the reader decides. Keep a chart to about 15 bars or dots and put the long tail behind a toggle. Keep a table to 5 data columns at 728px, because more makes the headers wrap and the cells cramped.
 
-## Workflow
+Choose the picture from the question the data answers, not from what is quickest to build:
 
-1. **Decide what the reader must leave with.** Title is the outcome, not the topic: "Checkout p95 regression — root cause and fix", not "Performance Analysis". If you can't state the outcome yet, the work isn't finished.
-2. **Lay it out for how the reader will use it**: compare side by side, follow a sequence, check a verdict, scan a list. The components below are a vocabulary, not a checklist. Build new ones in the same style when nothing fits (a spec sheet with one column per option, a timeline, a diff, a matrix). Use a chart only when comparing magnitudes is the point.
-3. **Use real values**, never placeholders or rounded guesses. Bar widths are `value / scale_max * 100%` with one stated scale per panel.
-4. **Check it** (`html_preview` or `render.sh`): overlapping labels, wrapped numbers, empty space, bars that don't match their numbers, the phone layout. Fix and check again.
-5. **Hand back** as described in "Where it goes".
+- Part of a whole (disk, budget, time spent): one stacked bar or a treemap, not a list of bars.
+- Ranking: horizontal bars, sorted.
+- Change over time: line.
+- Before vs. after across several items: dumbbell or slope chart.
+- Distribution or spread across runs: strip plot or histogram, not just an average.
+- Two metrics that trade off (cost vs. score, size vs. speed): scatter.
+- Sequence, flow, or structure: a diagram (timeline, sequence, boxes and arrows).
+- Exact values someone will look up: a table, usually alongside the picture.
 
-## Components the Template Has
+Draw charts and diagrams as inline SVG or plain HTML that uses the theme variables, so they follow the reader's theme. A ranking made of `<div>` rows is fine: a grid of label | track | value, bars 10–12px tall with a rounded end, the value right-aligned in mono, and a small muted sub-label after the name when there is one (harness, version, source). When the axis can't start at zero (Elo, scores bunched near the top), use dots on a thin stem instead of bars, and say where the axis starts. Reach for a library (D3, Vega-Lite) from a CDN only when hand-written SVG can't reasonably do the job, as with maps, force graphs, or sankeys. Then pin the version, read colors from the CSS variables with `getComputedStyle`, and check the preview with the network loaded. A CDN page breaks when the URL dies and costs every remote or mobile reader a download, and canvas libraries don't follow theme changes on their own.
 
-| Content | Component | Class |
-|---|---|---|
-| What, where, which revision, which data | Title, then a mono meta line under it | `.head` |
-| 2–4 numbers that answer the question | Stat tiles: uppercase label, 22px value, mono detail | `.grid > .card.kpi` |
-| Before vs. after, A vs. B | Paired bars: neutral baseline over colored result, delta pill, mono values, footnote with spread | `.cmp` |
-| A value over time or across steps | Line chart, direct end labels, event notes, hover readout, redraws on resize | `lineChart()` |
-| Usage against a limit, part of a whole | Meter: filled part plus neutral remainder | `.meter` |
-| Several metrics with a change each | Key-value rows: muted label, mono `a → b`, pill | `.kv` |
-| Findings, causes, risks, options | Railed items: 3px rail in the item's color, title, mono result right, muted body | `.item` |
-| More than ~6 rows of numbers | Table: text left, mono numbers right, hairline rows | `table.data` |
-| Proof from code, logs, config | Evidence block: path header, excerpt, key line highlighted | `.evidence` |
-| How it was checked | Footer outside the cards: method, then checks in mono | `.foot` |
-
-Two reports on different subjects should usually look different. What stays the same is the style.
-
-## Color is data
-
-- Each entity (endpoint, option, model, device) gets one series color, `--chart-1` to `--chart-6`, and keeps it in every chart, rail, and legend on the page. `--chart-1` is the reader's accent color, so give it the main subject.
-- The baseline or "before" is always neutral (`--base`), never a hue.
-- `--success`, `--destructive`, `--warning` (and their `-foreground` for text) are for judgments only: deltas, pills, severity rails, KPI values. Green means better in the direction that matters; a latency drop is green.
-- `--chart-3` is amber and reads as `--warning`. Skip it as a series when the page also uses warning.
-- No other colors. No brand color, no colored headings.
-
-## What makes it not look AI-generated
-
-- **Flat.** No gradients, glows, shadows, blur, or glass. Cards are `--card` on the thread background with a 1px `--border`.
-- **No icons, no emoji.** A legend swatch is an 8px square. A status is a word in a pill.
-- **No hero.** Title 16px, section titles 14px, body 13–14px; the largest text is a 22px stat value. Nothing is centered.
-- **Theme fonts only**: `--font-sans` for words, `--font-mono` for every number, unit, hash, path, command, and identifier, with `tabular-nums`.
-- **Dense.** 12px gaps between cards, 16px card padding. Remove a section that looks empty rather than padding it.
-- **Radius**: `var(--radius)` on cards, `calc(var(--radius) - 4px)` on inner boxes, 2px on bars, full only on pills.
-- **Inline code is just monospace**, no tinted chip.
-- **Direct labels.** Final value at each line end, events named where they happen, scale in the panel header. Hover readouts are welcome inside T3 (the page is interactive there), but the page must read fully without them, because it also gets screenshotted.
-- **Literal headings in Title Case**: "Before vs. After — p95 by Endpoint". Never "Key Insights", "Summary", "Overview", or "Next Steps" as filler.
-- **A subtitle states the method** under each section title: runs, data, what the bars show.
-- **Every number has context**: unit, baseline → result, spread or sample size. "758 → 214 ms (−72%)", not "significantly faster". Minus sign (−) and arrow (→), in mono.
-- **No decorative structure.** No 01/02/03 markers, callout boxes, or three-equal-cards rows unless there really are three equal things. Uppercase only on stat labels.
-- **No animation.** T3 forbids continuously repainting effects; hover changes are fine, transitions and loops are not.
+- **Title is the outcome**, not the topic, in about 12 words or fewer: "Checkout p95 regression — pool timeout, fixed", not "Performance Analysis". The numbers behind it belong in the tiles and sections, not the title. 16px, weight 600.
+- **A tight type scale**: 16 for the title, 15 for section headings, 13–14 for body and chart labels, 12 for subtitles and notes, 11 for annotations such as a source under a table cell. Stat values 20–22px. Small uppercase labels (11px, slight letter-spacing) are fine for stat-tile keys and table group headers, nowhere else.
+- **Hierarchy from weight and spacing**, not boxes. Separate sections with space or a hairline `--border`. Use a `--card` box only for something that has its own surface: a chart, a code excerpt, a side-by-side option.
+- **Mono for code**: paths, commands, identifiers, hashes, and numeric table columns (`tabular-nums`). Numbers inside sentences stay in the sans font.
+- **Color is data.** With six or fewer entities, give each its own `--chart-n`. With more, color by a grouping the reader cares about (vendor, lab, category, safe vs. risky), using at most 4 groups and folding the rest into one "Other" group. Show one legend, and keep that mapping in every chart on the page. A long list of bars in a single color wastes the one channel that could carry a second dimension. Baseline neutral; `--success/--destructive/--warning` only for judgments. Headings and prose stay uncolored.
+- **Tables carry structure.** Group rows under small uppercase group headers, bold the best value in each row, put the source as an 11px muted line of a few words under the row label ("OpenAI launch table"), and use "—" for missing values. Caveats about a row go in a tooltip or the notes section, not under the label.
+- **Make charts interactive.** The page is live inside T3 and in a browser, so every chart gets a hover/tap readout: each bar, dot, row, or line point shows its exact value plus the detail that didn't fit on the chart (confidence interval, run count, cost, date, source, the files behind a total). Use `tooltip.js` or `lineChart()`'s built-in readout, and say in the subtitle what hovering shows. Add more when it helps the reader answer their own follow-up question: a legend that toggles a group, a sortable table header, tabs that switch the metric a chart shows. Controls use `--primary` for the selected state and `--secondary` for the rest. Interaction adds detail, never essentials: the page must read fully without it, because it also gets screenshotted.
+- **Flat.** No gradients, glows, icons, emoji, numbered section markers, or animation. A 2px ring in `--background` around a dot is fine; decorative shadows are not.
+- **Muted text is for secondary information**, used sparingly. If more of the page is grey than foreground, cut.
+- **Every number has context**: unit, baseline → result, sample size. "758 → 214 ms (−72%)", not "much faster".
 
 ## Writing
 
-Apply the `unslop` skill to every string on the page. Name things by what they are in the codebase or domain, with paths and identifiers in mono. When something is unresolved or unverified, say so in a muted line or a `warn` pill. Don't leave it out, and don't present it as a finding.
+Apply `unslop` to every string. Use literal headings that name the content; no "Summary", "Key Insights", "Next Steps" filler. Say plainly when something is unverified rather than leaving it out.
+
+Numbers come from pages you actually read, primary sources first: the vendor's own post, the leaderboard itself. When a leaderboard fetch comes back with an empty table because it renders client-side, load it in a browser instead of taking an aggregator's copy. Label any second-hand figure with where it came from.

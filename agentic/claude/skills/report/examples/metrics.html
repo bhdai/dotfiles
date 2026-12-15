@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<style>
+/* T3's html_render injects the reader's live theme on :root. These fallbacks are T3's default
+   palettes at zero specificity (:where) so the injected theme always wins; outside T3 they apply. */
+:where(:root) {
+  --background: #0a0a0a; --foreground: #f5f5f5; --card: #111111; --border: #191919;
+  --muted-foreground: #818181; --code-background: #111111;
+  --success: #10b981; --success-foreground: #34d399;
+  --destructive: #fb414a; --destructive-foreground: #ff6467; --destructive-surface: #301214;
+  --warning: #fe9a00; --warning-foreground: #ffb900; --warning-surface: #312108;
+  --chart-1: #346bf1; --chart-2: #2dd4bf; --chart-3: #fbbf24; --chart-4: #c084fc; --chart-5: #fb7185; --chart-6: #a3e635;
+  --info: #3b82f6; --info-foreground: #60a5fa;
+  --primary: #346bf1; --primary-foreground: #ffffff; --ring: #346bf1;
+  --accent-surface: #141414; --accent-surface-foreground: #f5f5f5;
+  --secondary: #111111; --secondary-foreground: #f5f5f5; --popover: #111111; --popover-foreground: #f5f5f5; --input: #1e1e1e;
+  --radius: 0.625rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+:where(:root[data-theme="light"]) {
+  --background: #fcfcfc; --foreground: #27272a; --card: #ffffff; --border: #e4e4e7;
+  --muted-foreground: #71717b; --code-background: #fafafa;
+  --success: #10b981; --success-foreground: #047857;
+  --destructive: #fb2c36; --destructive-foreground: #c10007; --destructive-surface: #fcebec;
+  --warning: #fe9a00; --warning-foreground: #bb4d00; --warning-surface: #fcf4e8;
+  --chart-1: #1b4ed8; --chart-2: #0d9488; --chart-3: #d97706; --chart-4: #9333ea; --chart-5: #e11d48; --chart-6: #65a30d;
+  --info: #3b82f6; --info-foreground: #1d4ed8;
+  --primary: #1b4ed8; --primary-foreground: #ffffff; --ring: #1b4ed8;
+  --accent-surface: #f4f4f5; --accent-surface-foreground: #18181b;
+  --secondary: #fafafa; --secondary-foreground: #27272a; --popover: #ffffff; --popover-foreground: #27272a; --input: #d4d4d8;
+  color-scheme: light;
+}
+/* Copy of T3's base sheet (BASE_CSS in packages/shared/src/htmlRender.ts) so a standalone file renders like the inline frame. */
+:where(html) { box-sizing: border-box; padding: 8px; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+:where(body) { margin: 0; }
+:where(code, kbd, pre, samp) { font-family: var(--font-mono); }
+:where(:focus-visible) { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+*, *::before, *::after { box-sizing: inherit; }
+h1, h2, h3, p, pre, ul, ol { margin: 0; }
+main { max-width: 728px; margin: 0 auto; }
+
+main { display: grid; gap: 20px; }
+.head h1 { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.head p { color: var(--muted-foreground); font-size: 12.5px; margin-top: 2px; }
+.figures { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.figures div { display: grid; }
+.figures b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.figures span { color: var(--muted-foreground); font-size: 12.5px; }
+.good { color: var(--success-foreground); } .warn { color: var(--warning-foreground); }
+h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted-foreground); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.db svg { display: block; width: 100%; }
+.db .row:hover .hit { fill: var(--accent-surface) !important; }
+.sub { color: var(--muted-foreground); font-size: 12px; margin: -4px 0 8px; }
+.db text { font-size: 12.5px; fill: var(--muted-foreground); }
+.db .ep { font-family: var(--font-mono); fill: var(--foreground); }
+.db .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+code { font-size: 12.5px; }
+p + p, pre + p { margin-top: 8px; }
+pre { background: var(--code-background); border: 1px solid var(--border); border-radius: calc(var(--radius) - 4px); padding: 10px 12px; font-size: 12px; line-height: 1.6; overflow-x: auto; margin-top: 10px; }
+.foot { color: var(--muted-foreground); font-size: 12.5px; }
+</style>
+<script>
+document.documentElement.dataset.theme =
+  location.hash.slice(1) || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+</script>
+</head>
+<body>
+<main>
+
+<header class="head">
+  <h1>Checkout p95 regression — DB pool timeout, fixed in <code>b71e0d3</code></h1>
+  <p>Traffic replay on staging-eu, <code>4f2c91a</code> vs. <code>b71e0d3</code>, 3 runs × 30 min each, median shown</p>
+</header>
+
+<section class="figures">
+  <div><b class="good">812 → 318 ms</b><span>/checkout p95, −61%</span></div>
+  <div><b class="good">1.9% → 0.2%</b><span>error rate, 372k requests</span></div>
+  <div><b class="warn">1.4 s</b><span>/payment p99, not resolved</span></div>
+</section>
+
+<section>
+  <h2>p95 During the Replay</h2>
+  <div class="box">
+    <div class="legend"><span><i style="background:var(--muted-foreground)"></i>4f2c91a (main)</span><span><i style="background:var(--chart-1)"></i>b71e0d3 (fix)</span></div>
+    <div id="chart"></div>
+  </div>
+</section>
+
+<section>
+  <h2>p95 by Endpoint, main → fix</h2>
+  <p class="sub">Hover or tap a row for the three runs behind each median.</p>
+  <div id="dumbbell"></div>
+</section>
+
+<section>
+  <h2>Cause</h2>
+  <p>The pool was capped at 10 connections while checkout opens three queries in parallel per request. Above about 4,000 requests per minute, requests queued for a connection, and the 2 s acquire timeout turned the queue into 5xx errors.</p>
+  <pre>// src/db/pool.ts
+export const pool = createPool({ max: 10, acquireTimeoutMs: 2_000 });</pre>
+  <p>The fix raises <code>max</code> to 40, within the database's 200-connection limit across 4 instances.</p>
+</section>
+
+<p class="foot"><code>/payment</code> p99 stays at 1.4 s in both builds. It is outside this change and not investigated.</p>
+
+</main>
+<script>
+/* lineChart(el, o): line chart with direct end labels and a hover/touch readout. Paste into a <script>
+   after the element exists. It injects its own CSS once, so the page needs no chart styles.
+   o: { x: labels[], yMax, yTicks[], unit?, fmt?, height?, notes?: [{x: index, y: value, text}],
+        series: [{ name, color, values[], dashed? }] }
+   The viewBox uses the element's real pixel width so text renders at CSS size, and the chart redraws
+   on resize because T3's frame changes width between desktop and phone. End labels are pushed apart
+   so they never overlap. The page must read fully without hover, since it also gets screenshotted. */
+function lineChart(el, o) {
+  if (!document.getElementById("line-chart-css")) {
+    const css = document.createElement("style");
+    css.id = "line-chart-css";
+    css.textContent = `
+.lc { position: relative; }
+.lc svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.lc text { font-family: var(--font-sans); font-size: 11px; fill: var(--muted-foreground); }
+.lc .end { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; }
+.lc .cursor, .lc .hot { visibility: hidden; pointer-events: none; }
+.lc.hover .cursor, .lc.hover .hot { visibility: visible; }
+.lc .tip { position: absolute; pointer-events: none; display: none; background: var(--popover); color: var(--popover-foreground);
+  border: 1px solid var(--border); border-radius: calc(var(--radius) - 4px); padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+.lc.hover .tip { display: grid; grid-template-columns: 8px auto auto; gap: 2px 8px; align-items: center; }
+.lc .tip b { grid-column: 1 / -1; font-weight: 600; }
+.lc .tip .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; margin-left: 8px; }
+.lc .tip i { width: 8px; height: 8px; border-radius: 2px; }`;
+    document.head.append(css);
+  }
+  el.classList.add("lc");
+  const draw = () => {
+    const W = el.clientWidth, H = o.height || 200, L = 40, R = 56, T = 8, B = 22;
+    const n = o.x.length;
+    const xp = (i) => L + ((W - L - R) * i) / (n - 1);
+    const yp = (v) => T + (H - T - B) * (1 - v / o.yMax);
+    const fmt = o.fmt || ((v) => v.toLocaleString("en-US"));
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
+    for (const t of o.yTicks) {
+      s += `<line x1="${L}" x2="${W - R}" y1="${yp(t)}" y2="${yp(t)}" style="stroke:var(--border)"/>`;
+      s += `<text x="${L - 8}" y="${yp(t) + 4}" text-anchor="end">${fmt(t)}</text>`;
+    }
+    o.x.forEach((lab, i) => { s += `<text x="${xp(i)}" y="${H - 4}" text-anchor="middle">${lab}</text>`; });
+    s += `<line class="cursor" x1="0" x2="0" y1="${T}" y2="${H - B}" style="stroke:var(--muted-foreground);stroke-dasharray:2 3"/>`;
+    for (const se of o.series) {
+      const pts = se.values.map((v, i) => `${xp(i)},${yp(v)}`).join(" ");
+      s += `<polyline points="${pts}" style="fill:none;stroke:${se.color};stroke-width:1.75;stroke-linejoin:round${se.dashed ? ";stroke-dasharray:4 3" : ""}"/>`;
+      s += `<circle cx="${xp(n - 1)}" cy="${yp(se.values[n - 1])}" r="3" style="fill:${se.color}"/>`;
+    }
+    for (const nt of o.notes || []) s += `<text x="${xp(nt.x)}" y="${yp(nt.y)}" text-anchor="middle">${nt.text}</text>`;
+    const ends = o.series.map((se) => ({ se, y: yp(se.values[n - 1]) + 4 })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 13);
+    for (const e of ends) s += `<text class="end" x="${xp(n - 1) + 8}" y="${e.y}" style="fill:${e.se.color}">${fmt(e.se.values[n - 1])}${o.unit || ""}</text>`;
+    for (const se of o.series) s += `<circle class="hot" r="4.5" style="fill:${se.color};stroke:var(--background);stroke-width:2"/>`;
+    el.innerHTML = s + `</svg><div class="tip"></div>`;
+
+    const svg = el.querySelector("svg"), cursor = el.querySelector(".cursor"), tip = el.querySelector(".tip");
+    const hots = el.querySelectorAll(".hot");
+    const show = (ev) => {
+      const box = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - box.left - L) / (W - L - R)) * (n - 1))));
+      cursor.setAttribute("x1", xp(i)); cursor.setAttribute("x2", xp(i));
+      o.series.forEach((se, k) => { hots[k].setAttribute("cx", xp(i)); hots[k].setAttribute("cy", yp(se.values[i])); });
+      tip.innerHTML = `<b>${o.x[i]}</b>` + [...o.series].sort((a, b) => b.values[i] - a.values[i])
+        .map((se) => `<i style="background:${se.color}"></i><span>${se.name}</span><span class="num">${fmt(se.values[i])}${o.unit || ""}</span>`).join("");
+      el.classList.add("hover");
+      const right = xp(i) + 14, left = xp(i) - 14 - tip.offsetWidth;
+      tip.style.left = (right + tip.offsetWidth <= W ? right : Math.max(0, left)) + "px";
+      tip.style.top = Math.max(0, Math.min(H - B - tip.offsetHeight, ev.clientY - box.top - tip.offsetHeight / 2)) + "px";
+    };
+    svg.onpointermove = show;
+    svg.onpointerdown = show;
+    svg.onpointerleave = () => el.classList.remove("hover");
+  };
+  draw();
+  let w = el.clientWidth;
+  new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; draw(); } }).observe(el);
+}
+
+lineChart(document.getElementById("chart"), {
+  x: ["0", "5", "10", "15", "20", "25", "30 min"], yMax: 1000, yTicks: [0, 250, 500, 750, 1000], unit: " ms",
+  series: [
+    { name: "4f2c91a", color: "var(--muted-foreground)", values: [402, 588, 761, 840, 822, 815, 812] },
+    { name: "b71e0d3", color: "var(--chart-1)", values: [296, 311, 324, 330, 321, 316, 318] },
+  ],
+});
+
+/* tip(el, html): show a themed tooltip while the pointer is over el, or after a tap on touch screens.
+   Paste into a <script> before the code that calls it. It injects its own CSS and one shared
+   tooltip element. html may be a string or a function returning one, so the content can be built
+   lazily from the hovered datum. Uses pointer events rather than mouse events so taps work on
+   phones, and keeps the tooltip inside the frame, because T3's inline frame is only as wide as the reply column. */
+function tip(el, html) {
+  let box = document.getElementById("tip");
+  if (!box) {
+    const css = document.createElement("style");
+    css.textContent = `#tip { position: fixed; z-index: 9; pointer-events: none; display: none; max-width: 280px;
+  background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px); padding: 6px 10px; font-size: 12px; line-height: 1.45; }
+#tip b { font-weight: 600; }
+#tip .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }`;
+    document.head.append(css);
+    box = document.createElement("div");
+    box.id = "tip";
+    document.body.append(box);
+    document.addEventListener("pointerdown", (e) => { if (!e.target.closest("[data-tip]")) box.style.display = "none"; });
+  }
+  el.dataset.tip = "";
+  const show = (e) => {
+    box.innerHTML = typeof html === "function" ? html() : html;
+    box.style.display = "block";
+    const x = Math.min(e.clientX + 14, innerWidth - box.offsetWidth - 8);
+    const y = e.clientY + 14 + box.offsetHeight > innerHeight ? e.clientY - box.offsetHeight - 10 : e.clientY + 14;
+    box.style.left = Math.max(8, x) + "px";
+    box.style.top = Math.max(8, y) + "px";
+  };
+  el.addEventListener("pointermove", show);
+  el.addEventListener("pointerdown", show);
+  el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") box.style.display = "none"; });
+}
+
+/* Dumbbell: grey dot = main, accent dot = fix, the connecting line is the change.
+   Redrawn at the element's pixel width so text keeps its CSS size on phones. */
+const rows = [
+  ["/checkout", 812, 318, [798, 812, 841], [309, 318, 322]],
+  ["/payment", 690, 402, [671, 690, 702], [395, 402, 417]],
+  ["/cart", 244, 131, [238, 244, 251], [128, 131, 136]],
+  ["/session", 38, 37, [37, 38, 38], [36, 37, 38]],
+];
+const db = document.getElementById("dumbbell");
+db.classList.add("db");
+const drawDumbbell = () => {
+  const W = db.clientWidth, L = 84, R = 150, rowH = 30, max = 900;
+  const x = (v) => L + (W - L - R) * (v / max);
+  let s = `<svg viewBox="0 0 ${W} ${rows.length * rowH + 22}" role="img" aria-label="p95 per endpoint before and after the fix">`;
+  for (const t of [0, 300, 600, 900]) {
+    s += `<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${rows.length * rowH}" style="stroke:var(--border)"/>`;
+    s += `<text x="${x(t)}" y="${rows.length * rowH + 16}" text-anchor="${t === 900 ? "end" : "middle"}">${t}${t === 900 ? " ms" : ""}</text>`;
+  }
+  rows.forEach(([name, before, after], i) => {
+    const y = i * rowH + rowH / 2;
+    s += `<g class="row"><rect class="hit" x="0" y="${i * rowH}" width="${W}" height="${rowH}" style="fill:transparent"/>`;
+    s += `<text class="ep" x="0" y="${y + 4}">${name}</text>`;
+    s += `<line x1="${x(after)}" x2="${x(before)}" y1="${y}" y2="${y}" style="stroke:var(--muted-foreground);stroke-width:2;opacity:.5"/>`;
+    s += `<circle cx="${x(before)}" cy="${y}" r="4.5" style="fill:var(--muted-foreground)"/>`;
+    s += `<circle cx="${x(after)}" cy="${y}" r="4.5" style="fill:var(--chart-1)"/>`;
+    const pct = Math.round(((after - before) / before) * 100);
+    s += `<text class="v" x="${W}" y="${y + 4}" text-anchor="end">${before} → ${after} ms <tspan style="fill:${pct <= -10 ? "var(--success-foreground)" : "var(--muted-foreground)"}">${pct < 0 ? "−" + -pct : pct}%</tspan></text></g>`;
+  });
+  db.innerHTML = s + "</svg>";
+  db.querySelectorAll(".row").forEach((row, i) => {
+    const [name, , , runsBefore, runsAfter] = rows[i];
+    tip(row, `<b>${name}</b><br>main <span class="num">${runsBefore.join(" / ")} ms</span><br>fix <span class="num">${runsAfter.join(" / ")} ms</span>`);
+  });
+};
+drawDumbbell();
+let dbW = db.clientWidth;
+new ResizeObserver(() => { if (db.clientWidth !== dbW) { dbW = db.clientWidth; drawDumbbell(); } }).observe(db);
+
+document.documentElement.dataset.height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+</script>
+</body>
+</html>
