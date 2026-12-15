@@ -17,8 +17,6 @@ One self-contained HTML page, designed for this particular result. A two-sentenc
 - `template.html`: T3's theme fallbacks and base sheet, an empty `<main>`, and the `data-height` line `render.sh` needs (keep it as the last script). No component CSS: write the CSS this page needs. Always start from it and never drop the `:where(:root)` fallback blocks: inside T3 the injected theme overrides them, but when the file is opened directly in a browser they are the only thing that defines the colors. Without them the page renders as black text on white with invisible bars.
 - `line-chart.js`: optional `lineChart(el, opts)` helper with direct end labels and a hover readout. Paste it into a `<script>` only when a line chart is the right form.
 - `tooltip.js`: `tip(el, html)` attaches a themed hover/tap tooltip to any element (a bar row, an SVG circle, a table cell). Paste it into a `<script>` for every chart that isn't a `lineChart()`.
-- `examples/metrics.html` (line chart, SVG dumbbell chart, code excerpt) and `examples/explainer.html` (prose, SVG sequence diagram, two options side by side): pages of different shapes. Look at them for the level of restraint and how hand-written SVG uses the theme, not for a layout to copy.
-
 ## The frame's contract
 
 From T3's `html_render`. Breaking these makes the page look pasted in.
