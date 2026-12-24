@@ -106,6 +106,7 @@ hl.window_rule({ match = { tag = "picture-in-picture" }, pin = true })
 -- it disagrees with the client by a single character.
 local quickshell_surfaces = {
 	"quickshell:bar",
+	"quickshell:battery",
 	"quickshell:controlCenter",
 	"quickshell:dashboard",
 	"quickshell:launcher",
