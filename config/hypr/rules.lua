@@ -112,6 +112,7 @@ local quickshell_surfaces = {
 	"quickshell:launcher",
 	"quickshell:osd:volume",
 	"quickshell:osd:brightness",
+	"quickshell:systray-overflow",
 	"quickshell-notification-popups",
 }
 for _, namespace in ipairs(quickshell_surfaces) do
